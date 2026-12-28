@@ -1,0 +1,9 @@
+.local/
+**/bin/
+**/obj/
+dist/
+*.user
+AGENTS.md
+CURRENT_TASK.md
+SPEC.md
+WORK_LOG.md

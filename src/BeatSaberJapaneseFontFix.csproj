@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <TargetFramework>net472</TargetFramework><LangVersion>latest</LangVersion><Nullable>enable</Nullable>
+  <AssemblyName>BeatSaberJapaneseFontFix</AssemblyName><RootNamespace>BeatSaberJapaneseFontFix</RootNamespace>
+  <Version>0.1.0-alpha.1</Version><Deterministic>true</Deterministic><AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+  <GameRefDir Condition="'$(GameRefDir)'==''">../.local/references</GameRefDir>
+ </PropertyGroup>
+ <ItemGroup>
+  <Reference Include="IPA.Loader"><HintPath>$(IPAReferencePath)</HintPath><Private>false</Private></Reference>
+  <Reference Include="0Harmony"><HintPath>$(GameRefDir)/0Harmony.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="Unity.TextMeshPro"><HintPath>$(GameRefDir)/Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="UnityEngine.UI"><HintPath>$(GameRefDir)/UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModuleDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="UnityEngine.TextCoreModule"><HintPath>$(UnityModuleDir)/UnityEngine.TextCoreModule.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(UnityModuleDir)/UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="UnityEngine.UIModule"><HintPath>$(UnityModuleDir)/UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+  <EmbeddedResource Include="manifest.json" LogicalName="BeatSaberJapaneseFontFix.manifest.json"/>
+ </ItemGroup>
+</Project>

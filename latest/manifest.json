@@ -1,0 +1,1 @@
+{"id":"BeatSaberJapaneseFontFix","name":"Beat Saber Japanese Font Fix","author":"hosinohito","version":"0.1.0-alpha.2","description":"Uses installed Yu Gothic for Japanese and normalizes fallback CJK glyph scale.","gameVersion":"1.47.0","dependsOn":{"BSIPA":"^4.3.8"}}
