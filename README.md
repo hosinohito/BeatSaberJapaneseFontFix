@@ -9,29 +9,36 @@ Beat Saber の日本語表示で、フォント混在による文字サイズの
 
 ## 導入
 
-Windows PC 版 Beat Saber のバージョンに合う ZIP を Releases から取得し、ゲーム終了中にインストールフォルダーへ展開してください。
+| Beat Saber（Windows PC） | 必要なBSIPA | 同梱Harmony | 使用ZIP |
+| --- | --- | --- | --- |
+| 1.29.1 | [4.3.6+1.29.1](https://beatmods.com/mods/1) | 2.10.2 | BS1.29.1（alpha.1） |
+| 1.30.2、1.31.0、1.31.1、1.32.0、1.33.0、1.34.0、1.34.2、1.34.5、1.34.6、1.35.0、1.36.0、1.36.2、1.37.0、1.37.1 | [4.3.6](https://beatmods.com/mods/1) | 2.10.2 | Adaptive（alpha.3） |
+| 1.37.2～1.37.5、1.38.0、1.39.0、1.39.1、1.40.0～1.40.8 | [4.3.6](https://beatmods.com/mods/1) | 2.10.2 | Adaptive（alpha.3） |
+| 1.41.1、1.42.0～1.42.3、1.43.0、1.44.0～1.44.3、1.45.0 | [4.3.8](https://beatmods.com/mods/1) | 2.16.1 | Adaptive（alpha.3） |
+| 1.45.1～1.45.3、1.46.0、1.47.0 | [4.3.8](https://beatmods.com/mods/1) | 2.16.1 | Adaptive（alpha.3） |
 
-| Beat Saber | BSIPA | 配布版 |
-| --- | --- | --- |
-| 1.29.1 | 4.3.6 | 0.1.0-alpha.1 |
-| 1.47.0 | 4.3.8 | 0.1.0-alpha.2 |
+バージョンの選択はBeatModsのBSIPA対応表に従います。HarmonyはBSIPAに含まれるため別途導入不要です。その他の必須Modはありません。Adaptiveは上記のゲーム版で共通のZIPを使用します。
 
-二つの配布版を同時に入れないでください。削除するにはゲーム終了中に Plugins/BeatSaberJapaneseFontFix.dll を削除します。
+1. 使用中のゲーム版に対応するBSIPAを導入します。
+2. [Releases](https://github.com/hosinohito/BeatSaberJapaneseFontFix/releases) から表にあるZIPを1つ取得します。
+3. ゲーム終了中にBeat Saberフォルダーへ展開し、起動します。設定は不要です。
+
+削除するにはゲーム終了中に Plugins/BeatSaberJapaneseFontFix.dll を削除します。
 
 ## 開発者向け
 
-.NET Framework 4.7.2 を対象とします。対象ゲームの BSIPA、対応 Unity の Managed/UnityEngine モジュールを参照します。ゲーム DLL やフォントは含めません。
+.NET Framework 4.7.2 を対象にします。ゲームDLLやフォントはソース配布に含めません。
 
-- latest/: 1.47.0 用。TextMeshPro のランタイム API と Harmony のパッチを使用。
-- src/: 1.29.1 用。TextMeshPro と Harmony を直接参照。
-- tests/: 1.29.1 用 Unity 2019 独立プローブ。
+- latest/: Adaptive共通版。TextMeshPro のフォント生成・字形追加・解決処理と Harmony を実行時に選択します。Unity 2019 / 2022 / 6 のAPI形状とBSIPA依存版に合わせています。
+- src/: 1.29.1専用版。対象ゲームのTextMeshProとHarmonyを直接参照します。
+- tests/: 1.29.1向け Unity 2019 独立プローブ。
 
-Build.ps1 の -Target Latest または -Target Legacy を指定してビルドします。
+Build.ps1 の -Target Latest（Adaptive）または -Target Legacy を指定します。
 
 引数:
 - Dotnet: .NET SDK の dotnet.exe
-- IPAReferencePath: 対象ゲームの IPA.Loader.dll
-- UnityModuleDir: 対応 Unity Editor の Data/Managed/UnityEngine
+- IPAReferencePath: 対象の IPA.Loader.dll。Adaptiveの配布用にはBSIPA 4.3.6を使用。
+- UnityModuleDir: Unity Editor の Data/Managed/UnityEngine。Adaptiveの配布用にはUnity 2019.4を使用。
 - FrameworkRoot: .NET Framework 4.7.2 reference assemblies パッケージの build ディレクトリ
 - GameRefDir: Legacy の場合、Unity.TextMeshPro.dll、UnityEngine.UI.dll、0Harmony.dll を置いた参照ディレクトリ
 

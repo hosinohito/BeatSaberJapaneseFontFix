@@ -305,8 +305,16 @@ namespace BeatSaberJapaneseFontFix
             if(installed||disposed)return;
             installed=true;
             if(ResolverBridge.Current!=null)throw new InvalidOperationException("A font fix is already active");
+            TryInitializeApi();
+        }
+
+        // TMP can be loaded after the plugin starts. Retry at the existing
+        // menu refresh points rather than permanently disabling the mod.
+        private void TryInitializeApi()
+        {
+            if(disposed||api!=null)return;
             try { api=new TmpApi(); }
-            catch(Exception e) { log("TextMeshPro API not compatible; leaving original fonts: "+e.GetType().Name); return; }
+            catch(Exception e) { if(!warned){warned=true;log("Waiting for compatible TextMeshPro API: "+e.GetType().Name);} return; }
             ResolverBridge.Current=this;
             try
             {
@@ -401,7 +409,9 @@ namespace BeatSaberJapaneseFontFix
         }
         internal int Refresh()
         {
-            if(disposed||api==null)return 0;
+            if(disposed)return 0;
+            if(api==null)TryInitializeApi();
+            if(api==null)return 0;
             int count=0;bool newFont=false;
             try
             {
