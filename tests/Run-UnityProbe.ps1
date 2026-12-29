@@ -1,6 +1,9 @@
 [CmdletBinding()]param(
  [Parameter(Mandatory=$true)][string]$UnityExe,
- [string]$GameRefDir=(Join-Path $PSScriptRoot '..\.local\references')
+ [string]$GameRefDir=(Join-Path $PSScriptRoot '..\.local\references'),
+ [string]$ModDll=(Join-Path $PSScriptRoot '..\dist\Legacy\BeatSaberJapaneseFontFix.dll'),
+ [switch]$NoGraphics,
+ [ValidateRange(32,100)][int]$LayoutPoint=52
 )
 $ErrorActionPreference='Stop'
 $r=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -20,11 +23,14 @@ foreach($n in 'Unity.TextMeshPro.dll','0Harmony.dll','Mono.Cecil.dll','MonoMod.U
 [IO.File]::WriteAllText((Join-Path $stage 'Packages\manifest.json'),'{"dependencies":{"com.unity.ugui":"1.0.0","com.unity.modules.ui":"1.0.0","com.unity.modules.imgui":"1.0.0","com.unity.modules.physics":"1.0.0"}}')
 [IO.File]::WriteAllText((Join-Path $stage 'ProjectSettings\ProjectVersion.txt'),"m_EditorVersion: 2019.4.31f1"+[Environment]::NewLine)
 $env:TEMP=$stage;$env:TMP=$stage
-$dll=Join-Path $r 'dist\BeatSaberJapaneseFontFix.dll'
+$env:UPM_CACHE_ROOT=Join-Path $stage 'upm-cache'
+$dll=(Resolve-Path -LiteralPath $ModDll).Path
 $log=Join-Path $stage 'probe.log'
-$proc=Start-Process -FilePath $UnityExe -ArgumentList @('-batchmode','-quit','-projectPath',('"'+$stage+'"'),'-executeMethod','JapaneseFontFixProbe.Run','-jpFontMod',('"'+$dll+'"'),'-logFile',('"'+$log+'"')) -PassThru -WindowStyle Hidden
+$launchArgs=@('-batchmode','-quit','-projectPath',('"'+$stage+'"'),'-executeMethod','JapaneseFontFixProbe.Run','-jpFontMod',('"'+$dll+'"'),'-jpFontLayoutPoint',([string]$LayoutPoint),'-logFile',('"'+$log+'"'))
+if($NoGraphics){$launchArgs=@('-nographics')+$launchArgs}
+$proc=Start-Process -FilePath $UnityExe -ArgumentList $launchArgs -PassThru -WindowStyle Hidden
 Wait-Process -Id $proc.Id;$proc.Refresh()
-Select-String -LiteralPath $log -Pattern '^PASS |^JP_FONT_PROBE_|^PREFERRED_FACE |^MIXED char|^MOD ' | %{$_.Line}
+Select-String -LiteralPath $log -Pattern '^PASS |^JP_FONT_PROBE_|^PREFERRED_FACE |^MIXED char|^MULTILINE |^MOD ' | %{$_.Line}
 if($proc.ExitCode-ne0 -or !(Select-String -LiteralPath $log -Pattern '^JP_FONT_PROBE_PASS$')){throw "Probe failed; stage $stage"}
 # Successful task-owned outputs should be cleaned after recording the result.
 "Verified isolated probe stage: $stage"

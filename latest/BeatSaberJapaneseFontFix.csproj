@@ -2,10 +2,11 @@
  <PropertyGroup>
   <TargetFramework>net472</TargetFramework><LangVersion>latest</LangVersion><Nullable>enable</Nullable>
   <AssemblyName>BeatSaberJapaneseFontFix</AssemblyName><RootNamespace>BeatSaberJapaneseFontFix</RootNamespace>
-  <Version>0.1.0-alpha.3</Version><Deterministic>true</Deterministic><AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+  <Version>0.1.0-alpha.4</Version><Deterministic>true</Deterministic><AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
  </PropertyGroup>
  <ItemGroup>
   <Compile Include="../src/Plugin.cs" Link="Plugin.cs"/>
+  <Compile Include="../src/FontLayoutCompatibility.cs" Link="FontLayoutCompatibility.cs"/>
   <Reference Include="IPA.Loader"><HintPath>$(IPAReferencePath)</HintPath><Private>false</Private></Reference>
   <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityModuleDir)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
   <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(UnityModuleDir)/UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>

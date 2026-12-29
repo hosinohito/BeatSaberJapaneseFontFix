@@ -50,7 +50,7 @@ namespace BeatSaberJapaneseFontFix
         internal readonly Type Asset, Char, Text;
         internal readonly Type Settings, Utilities;
         private readonly PropertyInfo faceInfo, faceScale, faceFamily, faceStyle;
-        private readonly PropertyInfo chars, lookup, unicode, charScale;
+        private readonly PropertyInfo lookup, charScale;
         private readonly PropertyInfo? charOwner, globalFallbacks, gameDefault, textValue;
         private readonly MethodInfo? setDirty;
         private readonly MethodInfo factory, pack;
@@ -77,9 +77,9 @@ namespace BeatSaberJapaneseFontFix
             faceScale=Prop(faceInfo.PropertyType,"scale");
             faceFamily=Prop(faceInfo.PropertyType,"familyName");
             faceStyle=Prop(faceInfo.PropertyType,"styleName");
-            chars=Prop(Asset,"characterTable");
+
             lookup=Prop(Asset,"characterLookupTable");
-            unicode=Prop(Char,"unicode");
+
             charScale=Prop(Char,"scale");
             charOwner=Char.GetProperty("textAsset",AnyInstance);
             globalFallbacks=Settings.GetProperty("fallbackFontAssets",AnyStatic);
@@ -141,18 +141,12 @@ namespace BeatSaberJapaneseFontFix
         internal string Family(object a) => (string?)faceFamily.GetValue(faceInfo.GetValue(a),null) ?? "";
         internal string Style(object a) => (string?)faceStyle.GetValue(faceInfo.GetValue(a),null) ?? "";
         internal float FaceScale(object a) => (float)faceScale.GetValue(faceInfo.GetValue(a),null)!;
-        internal void SetFaceScale(object a,float value)
-        {
-            object face=faceInfo.GetValue(a,null)!;
-            faceScale.SetValue(face,value,null);
-            faceInfo.GetSetMethod(true)!.Invoke(a,new[]{face});
-        }
         internal float GlyphScale(object c) => (float)charScale.GetValue(c,null)!;
         internal void SetGlyphScale(object c,float value) => charScale.SetValue(c,value,null);
-        internal uint Unicode(object c) => (uint)unicode.GetValue(c,null)!;
+
         internal object? Owner(object c) => charOwner?.GetValue(c,null);
         internal IDictionary? Lookup(object a) => lookup.GetValue(a,null) as IDictionary;
-        internal IEnumerable? Characters(object a) => chars.GetValue(a,null) as IEnumerable;
+
         internal IEnumerable? GlobalFallbacks() => globalFallbacks?.GetValue(null,null) as IEnumerable;
         internal object? DefaultFont() => gameDefault?.GetValue(null,null);
         internal UnityEngine.Object[] AllFonts() => Resources.FindObjectsOfTypeAll(Asset);
@@ -252,16 +246,23 @@ namespace BeatSaberJapaneseFontFix
             il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Ret);
             il.MarkLabel(original); il.Emit(OpCodes.Ldc_I4_1); il.Emit(OpCodes.Ret);
 
-            Type[] qts=api.OutOwner ? new[]{typeof(uint),a,api.Char} : new[]{typeof(uint),api.Char};
+            Type[] qts=api.OutOwner ? new[]{typeof(uint),a,c} : new[]{typeof(uint),c};
             var post=type.DefineMethod("Postfix",MethodAttributes.Public|MethodAttributes.Static,typeof(void),qts);
             post.DefineParameter(1,ParameterAttributes.None,"__0");
             if(api.OutOwner) post.DefineParameter(2,ParameterAttributes.None,"__"+api.OwnerIndex);
             post.DefineParameter(qts.Length,ParameterAttributes.None,"__result");
-            il=post.GetILGenerator(); il.Emit(OpCodes.Ldarg_0);
-            if(api.OutOwner) { il.Emit(OpCodes.Ldarg_1); il.Emit(OpCodes.Ldind_Ref); il.Emit(OpCodes.Ldarg_2); }
-            else { il.Emit(OpCodes.Ldnull); il.Emit(OpCodes.Ldarg_1); }
+            il=post.GetILGenerator();
+            var postFont=il.DeclareLocal(typeof(object));
+            var postChar=il.DeclareLocal(typeof(object));
+            if(api.OutOwner){il.Emit(OpCodes.Ldarg_1);il.Emit(OpCodes.Ldind_Ref);}
+            else il.Emit(OpCodes.Ldnull);
+            il.Emit(OpCodes.Stloc,postFont);
+            il.Emit(OpCodes.Ldarg_S,(byte)(qts.Length-1));il.Emit(OpCodes.Ldind_Ref);il.Emit(OpCodes.Stloc,postChar);
+            il.Emit(OpCodes.Ldarg_0);il.Emit(OpCodes.Ldloca_S,postFont);il.Emit(OpCodes.Ldloca_S,postChar);
             il.Emit(OpCodes.Call,typeof(ResolverBridge).GetMethod(nameof(ResolverBridge.After))!);
-            il.Emit(OpCodes.Ret);
+            if(api.OutOwner){il.Emit(OpCodes.Ldarg_1);il.Emit(OpCodes.Ldloc,postFont);il.Emit(OpCodes.Castclass,api.Asset);il.Emit(OpCodes.Stind_Ref);}
+            il.Emit(OpCodes.Ldarg_S,(byte)(qts.Length-1));il.Emit(OpCodes.Ldloc,postChar);
+            il.Emit(OpCodes.Castclass,api.Char);il.Emit(OpCodes.Stind_Ref);il.Emit(OpCodes.Ret);
             var t=type.CreateType();
             return new[]{t.GetMethod("Prefix")!,t.GetMethod("Postfix")!};
         }
@@ -278,9 +279,9 @@ namespace BeatSaberJapaneseFontFix
             if(c==null || !includeFallbacks || !JapaneseCodepoints.Includes(unicode)) return false;
             return c.Preferred(unicode,source,out character,out font);
         }
-        public static void After(uint unicode,object? font,object? character)
+        public static void After(uint unicode,ref object? font,ref object? character)
         {
-            if(character!=null && JapaneseCodepoints.Includes(unicode)) Current?.NormalizeResult(font,character);
+            if(character!=null && JapaneseCodepoints.Includes(unicode)) Current?.NormalizeResult(ref font,ref character);
         }
     }
 
@@ -288,18 +289,24 @@ namespace BeatSaberJapaneseFontFix
     {
         internal const float TargetScale=.8f;
         private readonly Action<string> log;
-        private readonly Dictionary<object,(object Font,float Original,float Applied)> normalized=
-            new Dictionary<object,(object,float,float)>(ObjectIdentity.Instance);
+        private FaceLayout? faceLayout;
+        private LegacyLayoutViews? legacyViews;
+
         private readonly HashSet<object> sharedFallbacks=new HashSet<object>(ObjectIdentity.Instance);
         private readonly HashSet<object> primaryFonts=new HashSet<object>(ObjectIdentity.Instance);
         private readonly HashSet<uint> unavailable=new HashSet<uint>();
+        private readonly HashSet<object> preferredScaled=new HashSet<object>(ObjectIdentity.Instance);
+        private float preferredGlyphMultiplier=1f;
         private TmpApi? api;
         private RuntimePatcher? patcher;
         private object? owned;
         private Font? ownedFont;
-        private bool disposed, installed, warned;
+        private bool disposed, installed, warned, legacyLayoutRefreshed;
         private int attempts;
-        internal FontFixCore(Action<string> log,bool tryYu=true) { this.log=log; }
+        private readonly bool tryYu;
+        internal object? PreferredFont=>owned;
+        internal bool PatchReady=>patcher!=null;
+        internal FontFixCore(Action<string> log,bool tryYu=true) { this.log=log; this.tryYu=tryYu; }
         internal void Install()
         {
             if(installed||disposed)return;
@@ -318,10 +325,16 @@ namespace BeatSaberJapaneseFontFix
             ResolverBridge.Current=this;
             try
             {
+                faceLayout = new FaceLayout(api.Asset);
+                legacyViews = new LegacyLayoutViews(api.Asset, api.Char, faceLayout, !api.OutOwner);
+            }
+            catch(Exception e){ log("Legacy layout view unavailable; original fallback retained: " + e.GetType().Name); }
+            try
+            {
                 patcher=new RuntimePatcher(api);
                 log("Japanese glyph resolver installed ("+api.Resolver!.GetParameters().Length+" parameters)");
             }
-            catch(Exception e) { log("Resolver not compatible; existing CJK size correction only: "+e.GetType().Name); }
+            catch(Exception e) { log("Resolver not compatible; original fonts retained: "+e.GetType().Name); }
         }
 
         private bool IsTeko(object a)
@@ -341,7 +354,7 @@ namespace BeatSaberJapaneseFontFix
         }
         private bool Primary(object a)=>IsTeko(a)||primaryFonts.Contains(a);
         private bool Established(object a)=>Primary(a)||IsKnownCjk(a)||sharedFallbacks.Contains(a);
-        private bool Legacy(object a)=>TmpApi.Alive(a)&&!ReferenceEquals(a,owned)&&!Primary(a)
+        private bool Legacy(object a)=>TmpApi.Alive(a)&&!ReferenceEquals(a,owned)&&legacyViews?.Owns(a)!=true&&!Primary(a)
             &&(IsKnownCjk(a)||sharedFallbacks.Contains(a));
         private void Warn(Exception e)
         {
@@ -354,43 +367,43 @@ namespace BeatSaberJapaneseFontFix
                 ||!api.Asset.IsInstanceOfType(source)||unavailable.Contains(u))return false;
             try
             {
-                if(!Established(source)||ReferenceEquals(source,owned))return false;
+                if(!Established(source)||ReferenceEquals(source,owned)||legacyViews?.Owns(source)==true)return false;
                 if(Primary(source)&&api.Lookup(source)?.Contains(u)==true)return false;
                 var c=api.Pack(owned!,u);
                 if(c==null||(!api.OutOwner && !ReferenceEquals(api.Owner(c),owned)))
                 { unavailable.Add(u); return false; }
-                character=c;font=owned;return true;
+                ScalePreferred(c);character=c;font=owned;return true;
             }
             catch(Exception e){unavailable.Add(u);Warn(e);return false;}
         }
 
-        private bool Normalize(object f,object c)
+        private void ScalePreferred(object c)
         {
-            if(!JapaneseCodepoints.Includes(api!.Unicode(c)))return false;
-            float face=api.FaceScale(f);
-            if(face<=0||float.IsNaN(face)||float.IsInfinity(face))return false;
-            float scale=api.GlyphScale(c);
-            if(normalized.TryGetValue(c,out var old))
-            {
-                if(!ReferenceEquals(old.Font,f)||Math.Abs(scale-old.Applied)>1e-5f)return false;
-                float next=old.Original*TargetScale/face;
-                if(Math.Abs(next-old.Applied)<=1e-5f)return false;
-                api.SetGlyphScale(c,next);normalized[c]=(f,old.Original,next);return true;
-            }
-            if(scale<=0||float.IsNaN(scale)||float.IsInfinity(scale))return false;
-            float target=scale*TargetScale/face;
-            if(Math.Abs(target-scale)<=1e-5f)return false;
-            api.SetGlyphScale(c,target);normalized[c]=(f,scale,target);return true;
+            if(preferredScaled.Add(c))api!.SetGlyphScale(c,api.GlyphScale(c)*preferredGlyphMultiplier);
         }
-        internal void NormalizeResult(object? font,object c)
+        internal void NormalizeResult(ref object? font, ref object? c)
         {
-            if(disposed||api==null)return;
+            if(disposed||api==null||legacyViews==null||c==null)return;
             try
             {
                 var f=font??api.Owner(c);
-                if(TmpApi.Alive(f)&&api.Asset.IsInstanceOfType(f)&&Legacy(f!))Normalize(f!,c);
+                if(TmpApi.Alive(f)&&api.Asset.IsInstanceOfType(f)&&Legacy(f!) &&
+                    legacyViews.TryResolve(f!, c, TargetScale, out var view, out var character))
+                {
+                    font=view;
+                    c=character;
+                }
             }
             catch(Exception e){Warn(e);}
+        }
+        private object? FindLayoutReference()
+        {
+            return api!.AllFonts()
+                .Where(a=>Legacy(a)&&(IsKnownCjk(a)||(api.Lookup(a)?.Contains(0x65e5u)==true&&api.Lookup(a)?.Contains(0x3042u)==true)))
+                .OrderByDescending(a=>TmpApi.Name(a).StartsWith("NotoSansJP-", StringComparison.OrdinalIgnoreCase)
+                    || api.Family(a).Equals("Noto Sans JP",StringComparison.OrdinalIgnoreCase))
+                .ThenBy(a=>TmpApi.Name(a),StringComparer.Ordinal)
+                .FirstOrDefault();
         }
         private void RememberFonts()
         {
@@ -403,7 +416,7 @@ namespace BeatSaberJapaneseFontFix
                 if(TmpApi.Alive(m)&&api.Asset.IsInstanceOfType(m)&&!IsKnownCjk(m!))primaryFonts.Add(m!);
                 var fs=api.GlobalFallbacks();
                 if(fs!=null)foreach(var a in fs)
-                    if(TmpApi.Alive(a)&&api.Asset.IsInstanceOfType(a)&&!Primary(a!)&&!ReferenceEquals(a,owned))sharedFallbacks.Add(a!);
+                    if(TmpApi.Alive(a)&&api.Asset.IsInstanceOfType(a)&&!Primary(a!)&&!ReferenceEquals(a,owned)&&legacyViews?.Owns(a!)!=true)sharedFallbacks.Add(a!);
             }
             catch {}
         }
@@ -416,23 +429,16 @@ namespace BeatSaberJapaneseFontFix
             try
             {
                 RememberFonts();
-                if(patcher!=null&&!TmpApi.Alive(owned)&&attempts<6)
+                if(tryYu&&patcher!=null&&!TmpApi.Alive(owned)&&attempts<6)
                 {
                     attempts++;
                     newFont=TryCreatePreferred();
                     if(!newFont&&attempts==6)log("Yu Gothic not available; original CJK fonts remain.");
                 }
-                foreach(var f in api.AllFonts())
-                {
-                    if(!Legacy(f))continue;
-                    var chars=api.Characters(f);
-                    if(chars!=null)foreach(var c in chars)
-                        if(c!=null&&Normalize(f,c))count++;
-                }
-                foreach(var k in normalized.Where(x=>!TmpApi.Alive(x.Value.Font)).Select(x=>x.Key).ToArray())normalized.Remove(k);
                 sharedFallbacks.RemoveWhere(x=>!TmpApi.Alive(x));
                 primaryFonts.RemoveWhere(x=>!TmpApi.Alive(x));
-                if(newFont||count>0){api.RefreshJapaneseText();log("CJK fallback glyphs normalized: "+count);}
+                if(newFont||(legacyViews!=null&&!legacyLayoutRefreshed)){legacyLayoutRefreshed=true;api.RefreshJapaneseText();}
+                count=newFont?1:0;
             }
             catch(Exception e){Warn(e);}
             return count;
@@ -486,14 +492,19 @@ namespace BeatSaberJapaneseFontFix
             {
                 created=api!.Create(source);
                 if(!TmpApi.Alive(created)||!IsYu(api.Family(created!)))return false;
-                api.SetFaceScale(created!,TargetScale);
-                if(Math.Abs(api.FaceScale(created!)-TargetScale)>1e-5f)return false;
                 var a=api.Pack(created!,0x65e5);var b=api.Pack(created!,0x3042);
                 if(a==null||b==null)return false;
+                var reference=FindLayoutReference();
+                if(reference==null||faceLayout==null||
+                    !faceLayout.MatchPreferred(created!,reference,TargetScale,out var glyphMultiplier)||
+                    Math.Abs(api.FaceScale(created!)*glyphMultiplier-TargetScale)>1e-5f)return false;
+                preferredGlyphMultiplier=glyphMultiplier;
+                preferredScaled.Clear();
+                ScalePreferred(a);ScalePreferred(b);
                 if(!api.OutOwner&&(!ReferenceEquals(api.Owner(a),created)||!ReferenceEquals(api.Owner(b),created)))return false;
                 if(created is UnityEngine.Object u){u.name="BeatSaberJapaneseFontFix - Yu Gothic";u.hideFlags=HideFlags.DontSave;}
                 owned=created; if(ownSource)ownedFont=source;unavailable.Clear();
-                log("Japanese preferred face: "+api.Family(created!)+" / "+api.Style(created!)+", scale="+api.FaceScale(created!));
+                log("Japanese preferred face: "+api.Family(created!)+" / "+api.Style(created!)+", effective glyph scale="+(api.FaceScale(created!)*preferredGlyphMultiplier)+", line metrics from "+TmpApi.Name(reference));
                 created=null;return true;
             }
             catch{return false;}
@@ -505,10 +516,8 @@ namespace BeatSaberJapaneseFontFix
             disposed=true;
             patcher?.Dispose();patcher=null;
             if(ReferenceEquals(ResolverBridge.Current,this))ResolverBridge.Current=null;
-            if(api!=null)foreach(var item in normalized)
-                try{if(TmpApi.Alive(item.Value.Font)&&Math.Abs(api.GlyphScale(item.Key)-item.Value.Applied)<=1e-5f)
-                    api.SetGlyphScale(item.Key,item.Value.Original);}catch{}
-            normalized.Clear();sharedFallbacks.Clear();primaryFonts.Clear();unavailable.Clear();
+            legacyViews?.Dispose();legacyViews=null;
+            sharedFallbacks.Clear();primaryFonts.Clear();unavailable.Clear();preferredScaled.Clear();
             if(owned is UnityEngine.Object o&&o!=null)UnityEngine.Object.Destroy(o);
             if(ownedFont!=null)UnityEngine.Object.Destroy(ownedFont);
             owned=null;ownedFont=null;
