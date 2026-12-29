@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+   <TargetFramework>net472</TargetFramework>
+   <AssemblyName>SongRowFix</AssemblyName><RootNamespace>SongRowFix</RootNamespace>
+   <Version>0.1.0-alpha.1</Version><Deterministic>true</Deterministic>
+   <LangVersion>latest</LangVersion><AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+   <TargetProfile Condition="'$(TargetProfile)'==''">Legacy</TargetProfile>
+   <DefineConstants Condition="'$(TargetProfile)'=='Adaptive'">$(DefineConstants);SONGROW_ADAPTIVE</DefineConstants>
+   <ManifestFile Condition="'$(TargetProfile)'=='Legacy'">manifest.legacy.json</ManifestFile>
+   <ManifestFile Condition="'$(TargetProfile)'=='Adaptive'">manifest.adaptive.json</ManifestFile>
+ </PropertyGroup>
+ <ItemGroup>
+   <Reference Include="IPA.Loader"><HintPath>$(IPAReferencePath)</HintPath><Private>false</Private></Reference>
+   <EmbeddedResource Include="$(ManifestFile)" LogicalName="SongRowFix.manifest.json"/>
+ </ItemGroup>
+</Project>

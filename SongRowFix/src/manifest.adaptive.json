@@ -1,0 +1,1 @@
+{"id":"SongRowFix","name":"Song Row Fix","author":"hosinohito","version":"0.1.0-alpha.1","description":"Repairs failed song list title mesh generations.","gameVersion":"1.42.0","dependsOn":{"BSIPA":"^4.3.6"},"conflictsWith":{"DotSongRowFix":">=0.0.1"},"links":{"project-source":"https://github.com/hosinohito/BeatSaberJapaneseFontFix"}}

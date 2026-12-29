@@ -8,6 +8,10 @@ Beat Saber の日本語表示で、フォント混在による文字サイズの
 - 既存の英数字やゲーム固有の記号は維持します。
 - OS のフォントを利用し、フォントファイルは同梱しません。
 
+## 関連 Mod
+
+[SongRowFix](SongRowFix/) は、曲一覧の曲名が重なったり表示されなくなったりする問題を修正する独立 Mod です。日本語フォントの変更はこのページの BeatSaberJapaneseFontFix を、曲一覧の修正は SongRowFix の [導入方法](SongRowFix/#導入) を参照してください。必要に応じて両方を導入できます。
+
 ## 導入
 
 | Beat Saber（Windows PC） | 必要なBSIPA | 同梱Harmony | 使用ZIP |
