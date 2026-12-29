@@ -15,7 +15,7 @@
 [BeatMods の BSIPA](https://beatmods.com/mods/1) を使用してください。Harmony は BSIPA に含まれます。他の必須 Mod はありません。
 
 1. 使用中のゲーム版に対応する BSIPA を入れます。
-2. [SongRowFix のリリース](https://github.com/hosinohito/BeatSaberJapaneseFontFix/releases/tag/SongRowFix-v0.1.0-alpha.1) から表にある ZIP を1つ取得します。
+2. [SongRowFix のリリース](https://github.com/hosinohito/BeatSaberJapaneseFontFix/releases/tag/v0.1.0-alpha.4) から、名前が `SongRowFix-` で始まる表にある ZIP を1つ取得します。
 3. ゲーム終了中に、試作版の DotSongRowFix.dll が Plugins フォルダーにある場合は削除します。新旧を同時に入れないでください。
 4. ZIP を Beat Saber フォルダーに展開し、ゲームを起動します。設定は不要です。
 

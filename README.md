@@ -25,7 +25,7 @@ Beat Saber の日本語表示で、フォント混在による文字サイズの
 バージョンの選択はBeatModsのBSIPA対応表に従います。HarmonyはBSIPAに含まれるため別途導入不要です。その他の必須Modはありません。Adaptiveは上記のゲーム版で共通のZIPを使用します。
 
 1. 使用中のゲーム版に対応するBSIPAを導入します。
-2. [Releases](https://github.com/hosinohito/BeatSaberJapaneseFontFix/releases) から表にあるZIPを1つ取得します。
+2. [Releases](https://github.com/hosinohito/BeatSaberJapaneseFontFix/releases) から、名前が `BeatSaberJapaneseFontFix-` で始まる表にあるZIPを1つ取得します。
 3. ゲーム終了中にBeat Saberフォルダーへ展開し、起動します。設定は不要です。
 
 削除するにはゲーム終了中に Plugins/BeatSaberJapaneseFontFix.dll を削除します。
